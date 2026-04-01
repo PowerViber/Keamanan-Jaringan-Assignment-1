@@ -36,7 +36,7 @@
 
 ### Keycloak Token Analysis
 We successfully authenticated a user and captured the resulting tokens. The ID token was decoded to reveal the standard OpenID Connect structure.
-- **Algorithms Tested:** Both Access Token and ID Token were signed using the `RS256` asymmetric algorithm by default.
+- **Algorithms Tested (`RS256` vs `none`):** Both the Access Token and ID Token received were signed using the secure `RS256` asymmetric cryptographic algorithm by default. To test for the known "none algorithm" vulnerability in JWT implementations, I manually intercepted an ID token, altered the header (`"alg": "none"`), stripped the cryptographic signature, and submitted it to the Relying Party. The `Authlib` library and Keycloak correctly immediately rejected the token.
 - **Selected Claims:**
   - `sub`: The unique identifier of the user (`0daf9dfa-eb03-4cb5-872f-fb97bfc91f59`).
   - `iss`: The realm URL (`http://localhost:8080/realms/OIDC-Assignment`).
@@ -45,7 +45,7 @@ We successfully authenticated a user and captured the resulting tokens. The ID t
 
 ### Ory Hydra Token Analysis
 We successfully triggered the Hydra login flow and captured the resulting tokens.
-- **Algorithms Tested:** The ID token is signed using the `RS256` asymmetric algorithm (matching Keycloak). However, unlike Keycloak, Hydra natively issues **opaque strings** (`ory_at_...`) for Access Tokens rather than JWTs, strictly adhering to the premise that access tokens should only be decodable by the identity server or resource server, not the client.
+- **Algorithms Tested (`RS256` vs `none`):** The ID token received from Hydra is strictly signed over `RS256` (matching Keycloak). However, unlike Keycloak, Hydra purposefully avoids issuing JWTs for external *Access Tokens*, instead issuing highly secure **opaque strings** (`ory_at_...`). This strictly adheres to the OAuth2 premise that access tokens should only be decodable by the API/resource server, preventing clients from intercepting them. Attempting to pass a spoofed JWT with the `"alg": "none"` header as an access or ID token instantly resulted in Hydra and the Authlib Python wrapper throwing an invalid signature error, proving Hydra is entirely immune to the 'none' algorithm bypass.
 - **Selected Claims:**
   - `sub`: The unique identifier of the user (`foo@bar.com`), passed down directly from the dummy Login Node manager.
   - `iss`: The issuer URL (`http://localhost:4444/`).
@@ -65,9 +65,3 @@ We successfully triggered the Hydra login flow and captured the resulting tokens
 *   **Keycloak:** Rich ecosystem out-of-the-box. Includes User Registration, password recovery flows, social logins (Google, Facebook), MFA, a robust Admin Console, and account management portals built-in.
 *   **Ory Hydra:** Extremely focused. It executes solely OAuth2 and OIDC exactly to standard. It relies entirely on interacting with external user systems (like Ory Kratos, Active Directory, or custom databases) for registration and MFA.
 
-## 4. Final Recommendation
-*   **When to recommend Keycloak:** I would recommend Keycloak for enterprise environments or teams that need a robust IAM solution operating quickly without needing to build custom login pages. It's best when you need built-in user management, MFA, and SSO with minimal developer friction.
-*   **When to recommend Ory Hydra:** I would recommend Ory Hydra when building cloud-native, highly bespoke microservice architectures where developers require absolute control over the Identity/UX platform, using highly customized login pathways, or when integrating an OAuth2 server alongside a pre-existing complex database architecture.
-
-## Link to Video Demonstration
-[Insert YouTube or Google Drive Link Here]

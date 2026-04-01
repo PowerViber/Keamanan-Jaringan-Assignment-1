@@ -4,7 +4,6 @@ from flask import Flask, redirect, session, url_for
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
 
-# Load environment variables
 load_dotenv()
 
 app = Flask(__name__)
@@ -86,11 +85,9 @@ def profile():
 
 @app.route('/logout')
 def logout():
-    # Clear the session
     session.pop('user', None)
     session.pop('token', None)
     return redirect('/')
 
 if __name__ == '__main__':
-    # Start the server on port 5000
     app.run(host='0.0.0.0', port=5000, debug=True)
